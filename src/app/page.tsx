@@ -1,11 +1,20 @@
 "use client"
 
 import { useTradingStore } from "@/app/lib/store"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, BarChart3 } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, BarChart3, CalendarDays } from "lucide-react"
 import { PerformanceChart } from "@/components/performance-chart"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 export default function Dashboard() {
   const { entries, isLoaded } = useTradingStore()
@@ -98,14 +107,14 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-3 shadow-sm">
+        <Card className="md:col-span-3 shadow-sm flex flex-col">
           <CardHeader>
             <CardTitle className="font-headline">Recent Transactions</CardTitle>
-            <CardDescription>Last 5 trading sessions</CardDescription>
+            <CardDescription>Last 3 trading sessions</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-8">
-              {entries.slice(0, 5).map((entry) => (
+          <CardContent className="flex-1">
+            <div className="space-y-6">
+              {entries.slice(0, 3).map((entry) => (
                 <div key={entry.id} className="flex items-center">
                   <div className={cn(
                     "flex h-9 w-9 items-center justify-center rounded-full",
@@ -127,11 +136,49 @@ export default function Dashboard() {
               ))}
               {entries.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground italic">
-                  No records found. Start adding your daily alpha stats.
+                  No records found.
                 </div>
               )}
             </div>
           </CardContent>
+          {entries.length > 0 && (
+            <CardFooter className="pt-4 border-t">
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="w-full text-xs" size="sm">
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    View Monthly History
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Monthly Records ({format(new Date(), "MMMM yyyy")})</DialogTitle>
+                  </DialogHeader>
+                  <ScrollArea className="max-h-[60vh] pr-4">
+                    <div className="space-y-4 py-4">
+                      {monthlyEntries.map((entry) => (
+                        <div key={entry.id} className="flex items-center justify-between border-b pb-2 last:border-0">
+                          <div>
+                            <p className="text-sm font-semibold">{format(new Date(entry.date), "MMM dd, yyyy")}</p>
+                            <p className="text-xs text-muted-foreground">Costs: ${entry.fees.toLocaleString()}</p>
+                          </div>
+                          <div className={cn(
+                            "text-sm font-bold",
+                            entry.income >= entry.fees ? "text-accent" : "text-destructive"
+                          )}>
+                            {entry.income >= entry.fees ? "+" : ""}${(entry.income - entry.fees).toLocaleString()}
+                          </div>
+                        </div>
+                      ))}
+                      {monthlyEntries.length === 0 && (
+                        <p className="text-center text-muted-foreground py-4">No records for this month.</p>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </DialogContent>
+              </Dialog>
+            </CardFooter>
+          )}
         </Card>
       </div>
     </div>

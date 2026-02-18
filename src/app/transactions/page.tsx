@@ -167,15 +167,15 @@ export default function TransactionsPage() {
                         {entry.accountFees.map((f, i) => (
                           <span key={i} className={cn(
                             "px-1 rounded bg-muted border",
-                            f > 0 ? "text-primary border-primary/20" : "text-muted-foreground opacity-40"
+                            f > 0 ? "text-destructive border-destructive/20" : "text-muted-foreground opacity-40"
                           )}>
                             ${f.toFixed(1)}
                           </span>
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-primary font-medium">${entry.fees.toLocaleString()}</TableCell>
-                    <TableCell className="text-accent">${entry.income.toLocaleString()}</TableCell>
+                    <TableCell className="text-destructive font-medium">${entry.fees.toLocaleString()}</TableCell>
+                    <TableCell className="text-accent font-medium">${entry.income.toLocaleString()}</TableCell>
                     <TableCell className={entry.income >= entry.fees ? "text-accent font-bold" : "text-destructive font-bold"}>
                       ${(entry.income - entry.fees).toLocaleString()}
                     </TableCell>

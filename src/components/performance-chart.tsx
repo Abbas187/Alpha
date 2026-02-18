@@ -17,7 +17,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
     },
     fees: {
       label: "Fees",
-      color: "hsl(var(--primary))",
+      color: "hsl(var(--destructive))",
     },
   }
 

@@ -45,7 +45,7 @@ export default function Dashboard() {
       sub: "Total income this month",
       icon: BarChart3,
       trend: "neutral",
-      color: "text-primary"
+      color: "text-accent"
     },
     {
       name: "Monthly Net Profit",
@@ -61,7 +61,7 @@ export default function Dashboard() {
       sub: "All-time accumulated fees",
       icon: DollarSign,
       trend: "neutral",
-      color: "text-primary"
+      color: "text-destructive"
     }
   ]
 

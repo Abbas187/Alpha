@@ -2,9 +2,9 @@
 
 import { useTradingStore } from "@/app/lib/store"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2 } from "lucide-react"
+import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, BarChart3 } from "lucide-react"
 import { PerformanceChart } from "@/components/performance-chart"
-import { format, isSameDay, startOfMonth } from "date-fns"
+import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 
 export default function Dashboard() {
@@ -32,17 +32,25 @@ export default function Dashboard() {
 
   const stats = [
     {
-      name: "Today's Profit",
+      name: "Today's Profit (Net)",
       value: `$${todayNet.toLocaleString()}`,
-      sub: `$${todayIncome.toLocaleString()} inc / $${todayFees.toLocaleString()} fees`,
+      sub: `${todayIncome >= todayFees ? 'Gain' : 'Loss'} today after fees`,
       icon: TrendingUp,
       trend: todayNet >= 0 ? "up" : "down",
       color: todayNet >= 0 ? "text-accent" : "text-destructive"
     },
     {
-      name: "Monthly Net",
+      name: "Monthly Gross Income",
+      value: `$${monthlyIncome.toLocaleString()}`,
+      sub: "Total income this month",
+      icon: BarChart3,
+      trend: "neutral",
+      color: "text-primary"
+    },
+    {
+      name: "Monthly Net Profit",
       value: `$${monthlyNet.toLocaleString()}`,
-      sub: `$${monthlyIncome.toLocaleString()} inc / $${monthlyFees.toLocaleString()} fees`,
+      sub: "After all account fees",
       icon: Wallet,
       trend: monthlyNet >= 0 ? "up" : "down",
       color: monthlyNet >= 0 ? "text-accent" : "text-destructive"
@@ -50,7 +58,7 @@ export default function Dashboard() {
     {
       name: "Total Cost Occurred (in USDT)",
       value: `$${entries.reduce((sum, e) => sum + e.fees, 0).toLocaleString()}`,
-      sub: "Accumulated Trading Cost",
+      sub: "All-time accumulated fees",
       icon: DollarSign,
       trend: "neutral",
       color: "text-primary"
@@ -64,7 +72,7 @@ export default function Dashboard() {
         <p className="text-muted-foreground">Monitor your Alpha trading performance and fees.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.name} className="overflow-hidden shadow-sm hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

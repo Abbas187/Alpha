@@ -1,3 +1,131 @@
-export default function Home() {
-  return <></>;
+"use client"
+
+import { useTradingStore } from "@/app/lib/store"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2 } from "lucide-react"
+import { PerformanceChart } from "@/components/performance-chart"
+import { format, isSameDay, startOfMonth } from "date-fns"
+import { cn } from "@/lib/utils"
+
+export default function Dashboard() {
+  const { entries, isLoaded } = useTradingStore()
+
+  if (!isLoaded) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  const today = new Date().toISOString().split('T')[0]
+  const todayEntries = entries.filter(e => e.date === today)
+  const todayFees = todayEntries.reduce((sum, e) => sum + e.fees, 0)
+  const todayIncome = todayEntries.reduce((sum, e) => sum + e.income, 0)
+  const todayNet = todayIncome - todayFees
+
+  const currentMonth = format(new Date(), "yyyy-MM")
+  const monthlyEntries = entries.filter(e => e.date.startsWith(currentMonth))
+  const monthlyFees = monthlyEntries.reduce((sum, e) => sum + e.fees, 0)
+  const monthlyIncome = monthlyEntries.reduce((sum, e) => sum + e.income, 0)
+  const monthlyNet = monthlyIncome - monthlyFees
+
+  const stats = [
+    {
+      name: "Today's Profit",
+      value: `$${todayNet.toLocaleString()}`,
+      sub: `$${todayIncome.toLocaleString()} inc / $${todayFees.toLocaleString()} fees`,
+      icon: TrendingUp,
+      trend: todayNet >= 0 ? "up" : "down",
+      color: todayNet >= 0 ? "text-accent" : "text-destructive"
+    },
+    {
+      name: "Monthly Net",
+      value: `$${monthlyNet.toLocaleString()}`,
+      sub: `$${monthlyIncome.toLocaleString()} inc / $${monthlyFees.toLocaleString()} fees`,
+      icon: Wallet,
+      trend: monthlyNet >= 0 ? "up" : "down",
+      color: monthlyNet >= 0 ? "text-accent" : "text-destructive"
+    },
+    {
+      name: "Total Volume (Fees)",
+      value: `$${entries.reduce((sum, e) => sum + e.fees, 0).toLocaleString()}`,
+      sub: "Accumulated Trading Cost",
+      icon: DollarSign,
+      trend: "neutral",
+      color: "text-primary"
+    }
+  ]
+
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground font-headline">Trading Overview</h1>
+        <p className="text-muted-foreground">Monitor your Alpha trading performance and fees.</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {stats.map((stat) => (
+          <Card key={stat.name} className="overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{stat.name}</CardTitle>
+              <stat.icon className={cn("h-4 w-4", stat.color)} />
+            </CardHeader>
+            <CardContent>
+              <div className={cn("text-2xl font-bold", stat.color)}>{stat.value}</div>
+              <p className="text-xs text-muted-foreground mt-1">{stat.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="md:col-span-4 shadow-sm">
+          <CardHeader>
+            <CardTitle className="font-headline">Profit Performance</CardTitle>
+            <CardDescription>Income vs Fees over time</CardDescription>
+          </CardHeader>
+          <CardContent className="pl-2">
+            <PerformanceChart data={entries.slice(0, 15).reverse()} />
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-3 shadow-sm">
+          <CardHeader>
+            <CardTitle className="font-headline">Recent Transactions</CardTitle>
+            <CardDescription>Last 5 trading sessions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-8">
+              {entries.slice(0, 5).map((entry) => (
+                <div key={entry.id} className="flex items-center">
+                  <div className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full",
+                    entry.income >= entry.fees ? "bg-accent/10 text-accent" : "bg-destructive/10 text-destructive"
+                  )}>
+                    {entry.income >= entry.fees ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownRight className="h-5 w-5" />}
+                  </div>
+                  <div className="ml-4 space-y-1">
+                    <p className="text-sm font-medium leading-none">{format(new Date(entry.date), "MMM dd, yyyy")}</p>
+                    <p className="text-xs text-muted-foreground">Fees: ${entry.fees.toLocaleString()}</p>
+                  </div>
+                  <div className={cn(
+                    "ml-auto font-bold",
+                    entry.income >= entry.fees ? "text-accent" : "text-destructive"
+                  )}>
+                    {entry.income >= entry.fees ? "+" : ""}${(entry.income - entry.fees).toLocaleString()}
+                  </div>
+                </div>
+              ))}
+              {entries.length === 0 && (
+                <div className="text-center py-8 text-muted-foreground italic">
+                  No records found. Start adding your daily alpha stats.
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
 }

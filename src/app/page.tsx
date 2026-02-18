@@ -1,23 +1,36 @@
 "use client"
 
+import { useState } from "react"
 import { useTradingStore } from "@/app/lib/store"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
-import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, BarChart3, CalendarDays } from "lucide-react"
+import { TrendingUp, Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, BarChart3, CalendarDays, Plus, CalendarIcon } from "lucide-react"
 import { PerformanceChart } from "@/components/performance-chart"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/hooks/use-toast"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter as DialogFooterUI,
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 export default function Dashboard() {
-  const { entries, isLoaded } = useTradingStore()
+  const { entries, addEntry, isLoaded } = useTradingStore()
+  const { toast } = useToast()
+
+  // Form State for Quick Add
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [accFees, setAccFees] = useState<string[]>(["", "", "", ""])
+  const [income, setIncome] = useState("")
+  const [notes, setNotes] = useState("")
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   if (!isLoaded) {
     return (
@@ -25,6 +38,45 @@ export default function Dashboard() {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
+  }
+
+  const handleFeeChange = (index: number, value: string) => {
+    const newFees = [...accFees]
+    newFees[index] = value
+    setAccFees(newFees)
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    const feesArray = accFees.map(f => parseFloat(f) || 0)
+    const totalFees = feesArray.reduce((a, b) => a + b, 0)
+
+    if (totalFees === 0 && !income) {
+      toast({
+        title: "Missing fields",
+        description: "Please enter at least some fees or income.",
+        variant: "destructive"
+      })
+      return
+    }
+
+    addEntry({
+      date,
+      accountFees: feesArray,
+      income: parseFloat(income) || 0,
+      notes
+    })
+
+    setAccFees(["", "", "", ""])
+    setIncome("")
+    setNotes("")
+    setIsDialogOpen(false)
+    
+    toast({
+      title: "Entry added",
+      description: `Successfully added session for ${date}`,
+    })
   }
 
   const today = new Date().toISOString().split('T')[0]
@@ -43,7 +95,7 @@ export default function Dashboard() {
     {
       name: "Today's Profit (Net)",
       value: `$${todayNet.toLocaleString()}`,
-      sub: `${todayIncome >= todayFees ? 'Gain' : 'Loss'} today after fees`,
+      sub: `${todayNet >= 0 ? 'Gain' : 'Loss'} today after fees`,
       icon: TrendingUp,
       trend: todayNet >= 0 ? "up" : "down",
       color: todayNet >= 0 ? "text-accent" : "text-destructive"
@@ -76,9 +128,82 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground font-headline">Trading Overview</h1>
-        <p className="text-muted-foreground">Monitor your Alpha trading performance and fees.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground font-headline">Trading Overview</h1>
+          <p className="text-muted-foreground">Monitor your Alpha trading performance and fees.</p>
+        </div>
+        
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="shadow-lg shadow-primary/20">
+              <Plus className="mr-2 h-4 w-4" />
+              Quick Log Session
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Add Daily Session</DialogTitle>
+              <CardDescription>Enter fees for up to 4 Binance accounts and total income.</CardDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date</Label>
+                <div className="relative">
+                  <Input 
+                    type="date" 
+                    id="date" 
+                    value={date} 
+                    onChange={(e) => setDate(e.target.value)} 
+                    className="pl-10"
+                  />
+                  <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {accFees.map((fee, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <Label htmlFor={`acc-${idx}`}>Account {idx + 1} Fees</Label>
+                    <Input 
+                      type="number" 
+                      step="0.01" 
+                      id={`acc-${idx}`}
+                      placeholder="0.00" 
+                      value={fee} 
+                      onChange={(e) => handleFeeChange(idx, e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="income">Total Income ($)</Label>
+                <Input 
+                  type="number" 
+                  step="0.01" 
+                  id="income" 
+                  placeholder="0.00" 
+                  value={income} 
+                  onChange={(e) => setIncome(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="notes">Notes (Optional)</Label>
+                <Input 
+                  id="notes" 
+                  placeholder="Strategy notes..." 
+                  value={notes} 
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+              <DialogFooterUI>
+                <Button type="submit" className="w-full">Save Daily Stats</Button>
+              </DialogFooterUI>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

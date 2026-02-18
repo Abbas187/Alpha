@@ -48,7 +48,7 @@ export default function Dashboard() {
       color: monthlyNet >= 0 ? "text-accent" : "text-destructive"
     },
     {
-      name: "Total Volume (Fees)",
+      name: "Total Cost Occurred (in USDT)",
       value: `$${entries.reduce((sum, e) => sum + e.fees, 0).toLocaleString()}`,
       sub: "Accumulated Trading Cost",
       icon: DollarSign,

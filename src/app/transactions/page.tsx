@@ -7,25 +7,36 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Trash2, Plus, CalendarIcon, Loader2 } from "lucide-react"
+import { Trash2, Plus, CalendarIcon, Loader2, Wallet } from "lucide-react"
 import { format } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 export default function TransactionsPage() {
   const { entries, addEntry, deleteEntry, isLoaded } = useTradingStore()
   const { toast } = useToast()
   
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
-  const [fees, setFees] = useState("")
+  const [accFees, setAccFees] = useState<string[]>(["", "", "", ""])
   const [income, setIncome] = useState("")
   const [notes, setNotes] = useState("")
 
+  const handleFeeChange = (index: number, value: string) => {
+    const newFees = [...accFees]
+    newFees[index] = value
+    setAccFees(newFees)
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!fees || !income) {
+    
+    const feesArray = accFees.map(f => parseFloat(f) || 0)
+    const totalFees = feesArray.reduce((a, b) => a + b, 0)
+
+    if (totalFees === 0 && !income) {
       toast({
         title: "Missing fields",
-        description: "Please enter both fees and income.",
+        description: "Please enter at least some fees or income.",
         variant: "destructive"
       })
       return
@@ -33,12 +44,12 @@ export default function TransactionsPage() {
 
     addEntry({
       date,
-      fees: parseFloat(fees),
-      income: parseFloat(income),
+      accountFees: feesArray,
+      income: parseFloat(income) || 0,
       notes
     })
 
-    setFees("")
+    setAccFees(["", "", "", ""])
     setIncome("")
     setNotes("")
     
@@ -60,7 +71,7 @@ export default function TransactionsPage() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight text-foreground font-headline text-primary">Data Management</h1>
-        <p className="text-muted-foreground">Log your daily Binance Alpha trading fees and income.</p>
+        <p className="text-muted-foreground">Log your daily Binance Alpha trading fees (across up to 4 accounts) and income.</p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
@@ -70,7 +81,7 @@ export default function TransactionsPage() {
               <Plus className="h-5 w-5 text-primary" />
               Add Daily Entry
             </CardTitle>
-            <CardDescription>Record a new trading session.</CardDescription>
+            <CardDescription>Record expenses for each Binance account.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -87,8 +98,25 @@ export default function TransactionsPage() {
                   <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {accFees.map((fee, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <Label htmlFor={`acc-${idx}`}>Account {idx + 1} Fees</Label>
+                    <Input 
+                      type="number" 
+                      step="0.01" 
+                      id={`acc-${idx}`}
+                      placeholder="0.00" 
+                      value={fee} 
+                      onChange={(e) => handleFeeChange(idx, e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+
               <div className="space-y-2">
-                <Label htmlFor="income">Income ($)</Label>
+                <Label htmlFor="income">Total Income ($)</Label>
                 <Input 
                   type="number" 
                   step="0.01" 
@@ -98,17 +126,7 @@ export default function TransactionsPage() {
                   onChange={(e) => setIncome(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="fees">Trading Fees ($)</Label>
-                <Input 
-                  type="number" 
-                  step="0.01" 
-                  id="fees" 
-                  placeholder="0.00" 
-                  value={fees} 
-                  onChange={(e) => setFees(e.target.value)}
-                />
-              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes (Optional)</Label>
                 <Input 
@@ -118,7 +136,7 @@ export default function TransactionsPage() {
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full">Save Entry</Button>
+              <Button type="submit" className="w-full">Save Daily Stats</Button>
             </form>
           </CardContent>
         </Card>
@@ -126,25 +144,38 @@ export default function TransactionsPage() {
         <Card className="lg:col-span-2 shadow-sm overflow-hidden">
           <CardHeader>
             <CardTitle>History</CardTitle>
-            <CardDescription>All recorded trading activities.</CardDescription>
+            <CardDescription>Breakdown of fees across your Binance accounts.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
+                  <TableHead>Fee Breakdown (Acc 1-4)</TableHead>
+                  <TableHead>Total Fees</TableHead>
                   <TableHead>Income</TableHead>
-                  <TableHead>Fees</TableHead>
-                  <TableHead>Net</TableHead>
+                  <TableHead>Net Profit</TableHead>
                   <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {entries.map((entry) => (
                   <TableRow key={entry.id} className="group">
-                    <TableCell className="font-medium">{format(new Date(entry.date), "MMM dd, yyyy")}</TableCell>
+                    <TableCell className="font-medium">{format(new Date(entry.date), "MMM dd")}</TableCell>
+                    <TableCell>
+                      <div className="flex gap-1 text-[10px] font-mono">
+                        {entry.accountFees.map((f, i) => (
+                          <span key={i} className={cn(
+                            "px-1 rounded bg-muted border",
+                            f > 0 ? "text-primary border-primary/20" : "text-muted-foreground opacity-40"
+                          )}>
+                            ${f.toFixed(1)}
+                          </span>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-primary font-medium">${entry.fees.toLocaleString()}</TableCell>
                     <TableCell className="text-accent">${entry.income.toLocaleString()}</TableCell>
-                    <TableCell className="text-primary">${entry.fees.toLocaleString()}</TableCell>
                     <TableCell className={entry.income >= entry.fees ? "text-accent font-bold" : "text-destructive font-bold"}>
                       ${(entry.income - entry.fees).toLocaleString()}
                     </TableCell>
@@ -162,7 +193,7 @@ export default function TransactionsPage() {
                 ))}
                 {entries.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                       No records found.
                     </TableCell>
                   </TableRow>

@@ -138,12 +138,12 @@ export default function Dashboard() {
           <DialogTrigger asChild>
             <Button className="shadow-lg shadow-primary/20">
               <Plus className="mr-2 h-4 w-4" />
-              Quick Log Session
+              Quick Log Daily Cost
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Add Daily Session</DialogTitle>
+              <DialogTitle>Input Daily Cost</DialogTitle>
               <CardDescription>Enter fees for up to 4 Binance accounts and total income.</CardDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 py-4">
@@ -164,7 +164,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-3">
                 {accFees.map((fee, idx) => (
                   <div key={idx} className="space-y-2">
-                    <Label htmlFor={`acc-${idx}`}>Account {idx + 1} Fees</Label>
+                    <Label htmlFor={`acc-${idx}`}>Account {idx + 1} Cost</Label>
                     <Input 
                       type="number" 
                       step="0.01" 
